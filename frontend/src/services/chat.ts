@@ -1,4 +1,4 @@
-const apiBaseUrl = ('http://localhost:8080')
+export const apiBaseUrl = ('http://localhost:8080')
   .replace(/\/$/, '')
 
 export async function sendChatMessage(message: string): Promise<string> {

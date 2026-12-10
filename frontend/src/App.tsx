@@ -1,8 +1,9 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import ChatComposer from './components/ChatComposer'
 import ChatMessage from './components/ChatMessage'
 import ChatSidebar from './components/ChatSidebar'
 import Icon from './components/Icon'
+import WebsiteBuilderPage from './components/WebsiteBuilderPage'
 import { sendChatMessage } from './services/chat'
 import type { ChatMessage as ChatMessageData } from './types/chat'
 import './App.css'
@@ -13,6 +14,12 @@ const suggestions = [
   'I have a problem with my delivery',
   'What payment methods can I use?',
 ]
+
+type AppPage = 'support' | 'website-builder'
+
+function getPageFromPath(pathname: string): AppPage {
+  return pathname === '/website-builder' ? 'website-builder' : 'support'
+}
 
 function createGreeting(): ChatMessageData {
   return {
@@ -28,11 +35,29 @@ function createGreeting(): ChatMessageData {
 }
 
 function App() {
+  const [page, setPage] = useState<AppPage>(() =>
+    getPageFromPath(window.location.pathname),
+  )
+  const [websiteResetKey, setWebsiteResetKey] = useState(0)
   const [messages, setMessages] = useState<ChatMessageData[]>([createGreeting()])
   const [input, setInput] = useState('')
   const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const syncPage = () => setPage(getPageFromPath(window.location.pathname))
+    window.addEventListener('popstate', syncPage)
+    return () => window.removeEventListener('popstate', syncPage)
+  }, [])
+
+  const navigateTo = (nextPage: AppPage) => {
+    const path = nextPage === 'website-builder' ? '/website-builder' : '/'
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path)
+    }
+    setPage(nextPage)
+  }
 
   const scrollToLatest = () => {
     requestAnimationFrame(() =>
@@ -107,9 +132,18 @@ function App() {
 
   return (
     <div className="app-shell">
-      <ChatSidebar isSending={isSending} onNewChat={startNewChat} />
+      <ChatSidebar
+        activePage={page}
+        isSending={isSending}
+        onNavigate={navigateTo}
+        onNewChat={
+          page === 'support'
+            ? startNewChat
+            : () => setWebsiteResetKey((current) => current + 1)
+        }
+      />
 
-      <main className="chat-layout">
+      <main className="chat-layout" hidden={page !== 'support'}>
         <header className="chat-header">
           <div className="mobile-brand">
             <span className="brand-mark" aria-hidden="true">
@@ -128,6 +162,13 @@ function App() {
             <Icon name="help" />
             <span>Customer care</span>
           </div>
+          <button
+            className="mobile-page-link"
+            onClick={() => navigateTo('website-builder')}
+            type="button"
+          >
+            Website Builder
+          </button>
         </header>
 
         <section className="conversation" aria-label="Chat conversation">
@@ -206,6 +247,11 @@ function App() {
           </div>
         </footer>
       </main>
+      <WebsiteBuilderPage
+        hidden={page !== 'website-builder'}
+        key={websiteResetKey}
+        onNavigate={navigateTo}
+      />
     </div>
   )
 }

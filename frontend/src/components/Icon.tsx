@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 
-type IconName =
+export type IconName =
   | 'arrow'
   | 'clock'
+  | 'code'
   | 'help'
   | 'leaf'
   | 'message'
@@ -12,6 +13,11 @@ type IconName =
 
 const paths: Record<IconName, ReactNode> = {
   arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
+  code: (
+    <>
+      <path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-10-2 12" />
+    </>
+  ),
   clock: (
     <>
       <circle cx="12" cy="12" r="9" />

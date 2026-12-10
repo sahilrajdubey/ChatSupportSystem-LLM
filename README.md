@@ -30,6 +30,7 @@ A small full-stack demo with a GoodFood support chat API and a separate AI websi
 - A system prompt instructs the model to respond politely about GoodFood support and avoid fabricating order or refund information.
 - Chat tool calling for arithmetic, current weather, and currency exchange rates.
 - `POST /website` endpoint for generating static website files using backend filesystem tools.
+- Separate `/website-builder` frontend page with its own message history and composer.
 
 The prompt is guidance to the language model, not an enforcement layer or a connection to live customer-support data.
 
@@ -74,7 +75,7 @@ flowchart LR
     Model[Configured model<br/>nvidia/nemotron-3-ultra-550b-a55b:free]
 
     Browser -->|POST /api/chat<br/>JSON string| API
-    Browser -.->|POST /website<br/>JSON string; no UI integration| WebAPI
+    Browser -.->|POST /website<br/>plain-text prompt| WebAPI
     WebAPI --> WebService
     WebService --> WebTools
     WebTools --> Output
@@ -172,7 +173,7 @@ $env:OPENWEATHER_API_KEY = "your-weatherapi-key"
 | `spring.ai.openai.chat.options.model` | Same properties file | `nvidia/nemotron-3-ultra-550b-a55b:free` |
 | Backend port | Spring Boot default | `8080` |
 | Frontend API URL | `frontend/src/services/chat.ts` | Hard-coded as `http://localhost:8080` |
-| Allowed browser origin | `ChatController.java` | `http://localhost:5173` only |
+| Allowed browser origin | `ChatController.java`, `WebsiteBuilderController.java` | `http://localhost:5173` only |
 
 There is no frontend `.env`-based API URL or backend CORS environment override in the current implementation. For a different deployment hostname, update the frontend URL and the controller's allowed origin (or provide an equivalent deployment configuration) before serving the app.
 
@@ -278,12 +279,12 @@ The implemented routes are `POST /api/chat` and `POST /website`. There are no he
 
 ### `POST /website`
 
-Accepts a JSON string describing the website to generate. The endpoint returns the model's text response; generated files are written by `WebsiteTools` under `generated-sites/` relative to the backend process working directory. This route currently has no `@CrossOrigin` annotation, and the frontend has no client or UI integration for it.
+Accepts a plain-text command in the request body and returns the model's response as text. The React interface is available at `/website-builder` and sends `POST` requests with `Content-Type: text/plain`; generated files are written by `WebsiteTools` under `generated-sites/` relative to the backend process working directory. The controller allows the local Vite origin (`http://localhost:5173`).
 
 ```bash
 curl --fail-with-body \
-  -H 'Content-Type: application/json' \
-  -d '"Create a responsive coffee shop landing page named brewlab"' \
+  -H 'Content-Type: text/plain' \
+  --data-binary 'Create a responsive coffee shop landing page named brewlab' \
   http://localhost:8080/website
 ```
 

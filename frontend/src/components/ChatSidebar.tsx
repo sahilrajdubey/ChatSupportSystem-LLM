@@ -1,11 +1,13 @@
 import Icon from './Icon'
 
 type ChatSidebarProps = {
+  activePage: 'support' | 'website-builder'
   isSending: boolean
+  onNavigate: (page: 'support' | 'website-builder') => void
   onNewChat: () => void
 }
 
-function ChatSidebar({ isSending, onNewChat }: ChatSidebarProps) {
+function ChatSidebar({ activePage, isSending, onNavigate, onNewChat }: ChatSidebarProps) {
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -22,15 +24,29 @@ function ChatSidebar({ isSending, onNewChat }: ChatSidebarProps) {
         type="button"
       >
         <Icon name="plus" />
-        Start a conversation
+        {activePage === 'support' ? 'Start a conversation' : 'New website project'}
       </button>
 
       <div className="sidebar-section">
         <p className="sidebar-label">Workspace</p>
-        <div className="sidebar-item sidebar-item--active">
+        <button
+          aria-current={activePage === 'support' ? 'page' : undefined}
+          className={`sidebar-item sidebar-nav-button ${activePage === 'support' ? 'sidebar-item--active' : ''}`}
+          onClick={() => onNavigate('support')}
+          type="button"
+        >
           <Icon name="message" />
           <span>Customer support</span>
-        </div>
+        </button>
+        <button
+          aria-current={activePage === 'website-builder' ? 'page' : undefined}
+          className={`sidebar-item sidebar-nav-button ${activePage === 'website-builder' ? 'sidebar-item--active' : ''}`}
+          onClick={() => onNavigate('website-builder')}
+          type="button"
+        >
+          <Icon name="code" />
+          <span>Website Builder</span>
+        </button>
       </div>
 
       <div className="sidebar-section">

@@ -11,6 +11,7 @@ type ChatComposerProps = {
   onChange: (value: string) => void
   onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  placeholder?: string
 }
 
 function ChatComposer({
@@ -19,6 +20,7 @@ function ChatComposer({
   onChange,
   onKeyDown,
   onSubmit,
+  placeholder = 'Write a message...',
 }: ChatComposerProps) {
   const handleChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
     onChange(event.target.value)
@@ -30,7 +32,7 @@ function ChatComposer({
         aria-label="Write your message"
         onChange={handleChange}
         onKeyDown={onKeyDown}
-        placeholder="Write a message..."
+        placeholder={placeholder}
         rows={1}
         value={input}
       />

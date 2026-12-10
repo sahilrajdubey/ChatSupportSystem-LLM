@@ -1,11 +1,17 @@
 import type { ChatMessage as ChatMessageData } from '../types/chat'
-import Icon from './Icon'
+import Icon, { type IconName } from './Icon'
 
 type ChatMessageProps = {
   message: ChatMessageData
+  assistantName?: string
+  assistantIcon?: IconName
 }
 
-function ChatMessage({ message }: ChatMessageProps) {
+function ChatMessage({
+  message,
+  assistantName = 'GoodFood support',
+  assistantIcon = 'leaf',
+}: ChatMessageProps) {
   const isAssistant = message.role === 'assistant'
 
   return (
@@ -14,13 +20,13 @@ function ChatMessage({ message }: ChatMessageProps) {
     >
       {isAssistant && (
         <span className="avatar avatar--assistant">
-          <Icon name="leaf" />
+          <Icon name={assistantIcon} />
         </span>
       )}
       <div className="message-content">
         <div className="message-meta">
           <span className="message-meta__name">
-            {isAssistant ? 'GoodFood support' : 'You'}
+            {isAssistant ? assistantName : 'You'}
           </span>
           <time className="message-meta__time">{message.time}</time>
         </div>
