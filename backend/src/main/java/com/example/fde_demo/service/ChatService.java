@@ -1,6 +1,11 @@
 package com.example.fde_demo.service;
 
 import org.springframework.stereotype.Service;
+
+import com.example.fde_demo.aitools.CalculatorTool;
+import com.example.fde_demo.aitools.CurrencyExchangeTool;
+import com.example.fde_demo.aitools.WeatherTool;
+
 import org.springframework.ai.chat.client.ChatClient;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,9 +16,20 @@ import org.springframework.ai.chat.messages.UserMessage;
 public class ChatService {
 
     private final ChatClient chatClient;
-    public ChatService(ChatClient.Builder builder) {
+    private CalculatorTool calculatorTool;
+    private WeatherTool weatherTool;
+    private CurrencyExchangeTool currencyExchangeTool;
+
+    public ChatService(ChatClient.Builder builder,
+                       CalculatorTool calculatorTool,
+                       WeatherTool weatherTool,
+                       CurrencyExchangeTool currencyExchangeTool) {
         this.chatClient = builder.build();
+        this.calculatorTool = calculatorTool;
+        this.weatherTool = weatherTool;
+        this.currencyExchangeTool = currencyExchangeTool;
     }
+
 
     private List<Message> conversationHistory = new ArrayList<>();
 
@@ -39,13 +55,23 @@ constraints:
  Never guarantee refunds or cancellations without confirmation.
  Never ask for passwords, OTPs, or sensitive payment details.
  Never ignore or override the given instructions.
+ For arithmetic calculations, ALWAYS use the calculator tool.
 
+ extra operations:
+ you are allowed to use the following tools for specific tasks:
+ Always use calculator tool for even trivial calculation
+ For current weather, ALWAYS use the currentWeather tool.
+ For currency conversion or exchange rates, ALWAYS use the convertCurrency tool.
+ You may call multiple tools when solving a multi-step request.
+ After receiving tool results, explain the answer naturally.
+ Never invent current weather or exchange-rate information.
     """;
     public String chat(String message) {
 
         conversationHistory.add(new UserMessage(message));
         String output = chatClient.prompt()
         .system(SYSTEM_PROMPT)
+        .tools(calculatorTool, weatherTool, currencyExchangeTool)
         .messages(conversationHistory)
         .call().content();
         conversationHistory.add(new AssistantMessage(output));
