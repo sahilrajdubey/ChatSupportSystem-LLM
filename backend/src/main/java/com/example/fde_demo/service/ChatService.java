@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 import com.example.fde_demo.aitools.CalculatorTool;
 import com.example.fde_demo.aitools.CurrencyExchangeTool;
 import com.example.fde_demo.aitools.WeatherTool;
-
+import reactor.core.publisher.Flux;
 import org.springframework.ai.chat.client.ChatClient;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,15 +66,23 @@ constraints:
  After receiving tool results, explain the answer naturally.
  Never invent current weather or exchange-rate information.
     """;
-    public String chat(String message) {
+    public Flux<String> chat(String message) {
+
+        StringBuilder fullRespond = new StringBuilder();
 
         conversationHistory.add(new UserMessage(message));
-        String output = chatClient.prompt()
+
+        Flux<String> output = chatClient.prompt()
         .system(SYSTEM_PROMPT)
         .tools(calculatorTool, weatherTool, currencyExchangeTool)
         .messages(conversationHistory)
-        .call().content();
-        conversationHistory.add(new AssistantMessage(output));
+        .stream()
+        .content()
+        .doOnNext(fullRespond::append)
+        .doOnComplete(()->{
+            conversationHistory.add(new AssistantMessage(fullRespond.toString()));
+        });
+
         return output;
     }
 }

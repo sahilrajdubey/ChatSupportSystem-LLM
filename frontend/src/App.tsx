@@ -78,6 +78,7 @@ function App() {
     setError('')
     setInput('')
     setIsSending(true)
+    const assistantMessageId = crypto.randomUUID()
     setMessages((current) => [
       ...current,
       {
@@ -89,25 +90,36 @@ function App() {
           minute: '2-digit',
         }),
       },
+      {
+        id: assistantMessageId,
+        role: 'assistant',
+        content: '',
+        time: new Date().toLocaleTimeString([], {
+          hour: 'numeric',
+          minute: '2-digit',
+        }),
+      },
     ])
     scrollToLatest()
 
     try {
-      const reply = await sendChatMessage(trimmedMessage)
-      setMessages((current) => [
-        ...current,
-        {
-          id: crypto.randomUUID(),
-          role: 'assistant',
-          content: reply,
-          time: new Date().toLocaleTimeString([], {
-            hour: 'numeric',
-            minute: '2-digit',
-          }),
-        },
-      ])
-      scrollToLatest()
+      await sendChatMessage(trimmedMessage, (chunk) => {
+        setMessages((current) =>
+          current.map((chatMessage) =>
+            chatMessage.id === assistantMessageId
+              ? { ...chatMessage, content: chatMessage.content + chunk }
+              : chatMessage,
+          ),
+        )
+        scrollToLatest()
+      })
     } catch (requestError) {
+      setMessages((current) =>
+        current.filter(
+          (chatMessage) =>
+            chatMessage.id !== assistantMessageId || chatMessage.content,
+        ),
+      )
       setError(
         requestError instanceof Error
           ? requestError.message
@@ -203,9 +215,11 @@ function App() {
               <div className="date-divider">
                 <span>TODAY</span>
               </div>
-              {messages.map((message) => (
+              {messages
+                .filter((message) => message.role === 'user' || message.content.trim())
+                .map((message) => (
                 <ChatMessage key={message.id} message={message} />
-              ))}
+                ))}
               {isSending && (
                 <div className="typing-indicator" aria-label="GoodFood is replying">
                   <span className="avatar avatar--assistant">
